@@ -47,6 +47,8 @@ function Publicar() {
   const [reservada, setReservada] = useState(false);
   const [estado, setEstado] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [importando, setImportando] = useState(false);
+  const [avisoImportacion, setAvisoImportacion] = useState<string | null>(null);
 
   // Fotos ya alojadas, en orden. La primera es la principal de la ficha.
   const [fotos, setFotos] = useState<string[]>([]);
@@ -157,8 +159,7 @@ function Publicar() {
     setAvisoFoto(null);
     try {
       const listas = await Promise.all(Array.from(lista).map(comprimirImagen));
-      setPendientes((prev) => [...prev, ...listas]);
-    } catch (e) {
+      setPendientes((prev) => [...prev, ...listas]);    } catch (e) {
       setAvisoFoto(e instanceof Error ? e.message : "No se han podido leer las imágenes");
     }
   };
@@ -188,6 +189,44 @@ function Publicar() {
       setAvisoFoto(e instanceof Error ? e.message : "Fallo de red al subir");
     } finally {
       setSubiendo(false);
+    }
+  };
+
+  const importarDesdeUrl = async () => {
+    if (!url.trim() || !token.trim()) {
+      setAvisoImportacion("Introduce el enlace del anuncio y el token de acceso.");
+      return;
+    }
+    setImportando(true);
+    setAvisoImportacion(null);
+    try {
+      const res = await fetch("/api/importar-anuncio", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-vantis-token": token },
+        body: JSON.stringify({ url: url.trim() }),
+      });
+      const datos = await leerRespuesta(res);
+      if (!res.ok) throw new Error(datos.error ?? `No se ha podido importar el anuncio (${res.status}).`);
+      const textoImportado = String(datos.texto ?? "");
+      const resultado = parsearAnuncio(textoImportado, String(datos.url ?? url));
+      setTexto(textoImportado);
+      setAnalisis(resultado);
+      setF((prev) => ({
+        ...prev,
+        modelo: resultado.modelo || String(datos.modelo ?? prev.modelo),
+        anio: resultado.anio || String(datos.anio ?? prev.anio),
+        km: resultado.km || String(datos.km ?? prev.km),
+        mercado: resultado.mercado || prev.mercado,
+        precio: resultado.precio || String(datos.precio ?? prev.precio),
+        resumen: String(datos.descripcion ?? prev.resumen),
+        equipamiento: resultado.equipamiento.join("\\n") || prev.equipamiento,
+      }));
+      setSpec(resultado.spec);
+      setAvisoImportacion("Datos importados. Revisa todos los campos: el portal puede omitir información o mostrar datos incompletos.");
+    } catch (error) {
+      setAvisoImportacion(error instanceof Error ? error.message : "No se ha podido importar el anuncio.");
+    } finally {
+      setImportando(false);
     }
   };
 
@@ -317,8 +356,7 @@ function Publicar() {
               {unidadesGuardadas.map((u) => (
                 <div key={u.id} className="flex flex-wrap items-center gap-4 py-4">
                   {u.image ? <img src={u.image} alt="" className="h-16 w-24 shrink-0 object-cover" /> : <div className="h-16 w-24 shrink-0 bg-steel/10" />}
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-graphite">{u.model}</p>
+                  <div className="min-w-0 flex-1">                    <p className="font-medium text-graphite">{u.model}</p>
                     <p className="mt-1 font-mono text-[10px] text-steel">{u.id} · {u.year || "Año sin indicar"} · {u.price || "Precio pendiente"}</p>
                     <p className="mt-1 font-mono text-[9px] uppercase tracking-label text-steel">{u.publicada ? "Publicada" : "Borrador"}{u.reserved ? " · Reservada" : ""}</p>
                   </div>
@@ -346,7 +384,15 @@ function Publicar() {
             <Campo etiqueta="Token de acceso" valor={token} onChange={setToken} tipo="password"
               ayuda="El valor de ADMIN_TOKEN configurado en Vercel." />
             <Campo etiqueta="Enlace del anuncio" valor={url} onChange={setUrl}
-              ayuda="Solo se guarda como referencia interna. No se publica." />
+              ayuda="Enlace original de Mobile.de o AutoScout24. Se guarda como referencia interna." />
+
+            <button type="button" onClick={() => void importarDesdeUrl()} disabled={importando || !url.trim() || !token.trim()}
+              className="self-start border border-port-ink bg-port/30 px-6 py-3.5 font-mono text-[10px] uppercase tracking-label text-graphite disabled:opacity-40">
+              {importando ? "Leyendo anuncio…" : "Importar datos desde enlace"}
+            </button>
+            {avisoImportacion ? (
+              <p role="status" className="border-l-2 border-port pl-3 font-mono text-[11px] leading-[1.6] text-steel">{avisoImportacion}</p>
+            ) : null}
 
             <label className="block">
               <span className="label mb-2 block">Texto del anuncio</span>
@@ -477,8 +523,7 @@ function Publicar() {
                         <button
                           type="button"
                           onClick={() => {
-                            URL.revokeObjectURL(p.vistaPrevia);
-                            setPendientes((prev) => prev.filter((_, j) => j !== i));
+                            URL.revokeObjectURL(p.vistaPrevia);                            setPendientes((prev) => prev.filter((_, j) => j !== i));
                           }}
                           className="absolute right-0 top-0 bg-graphite px-2 py-1 font-mono text-[10px] text-bone"
                           aria-label="Quitar"
