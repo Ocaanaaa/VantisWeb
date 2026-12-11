@@ -85,7 +85,7 @@ function extraerDatos(html: string) {
 
 function dominioPermitido(host: string): boolean {
   const h = host.toLowerCase().replace(/^www\./, "");
-  return h === "mobile.de" || h.endsWith(".mobile.de") || h === "autoscout24.com" || h.endsWith(".autoscout24.com") || h === "autoscout24.de" || h.endsWith(".autoscout24.de") || h === "autoscout24.es" || h.endsWith(".autoscout24.es") || h === "autoscout24.nl" || h.endsWith(".autoscout24.nl") || h === "autoscout24.be" || h.endsWith(".autoscout24.be");
+  return ["mobile.de", "autoscout24.com", "autoscout24.de", "autoscout24.es", "autoscout24.nl", "autoscout24.be"].includes(h);
 }
 
 async function descargar(urlInicial: string): Promise<{ html: string; url: string }> {
