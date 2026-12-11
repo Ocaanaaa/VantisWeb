@@ -1,5 +1,4 @@
 import { conexion, hayBaseDeDatos } from "./postgres.server";
-import { copy } from "../content";
 import type { Unidad } from "./unidades";
 
 /**
