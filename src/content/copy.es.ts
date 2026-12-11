@@ -255,8 +255,8 @@ export const copy = {
     title: "Personas detrás de cada operación.",
     body: "Un trato directo desde la primera búsqueda hasta que el vehículo está en España. Nos implicamos personalmente en cada encargo.",
     members: [
-      { initials: "FH", name: "Francisco Hernández", role: "Atención al cliente · Búsqueda de unidades", bio: "Francisco es el principal responsable del trato con los clientes y de localizar vehículos que encajen con cada encargo. Te acompaña durante la búsqueda y el proceso de selección de la unidad.", phone: "622 885 087" },
-      { initials: "AO", name: "Alonso Ocaña", role: "Búsqueda de unidades · Proceso de importación", bio: "Además de participar en la búsqueda de vehículos, coordina el proceso de importación. Cuenta con más de cuatro años de experiencia importando coches desde la Unión Europea y Reino Unido.", phone: "668 679 491" },
+      { initials: "FH", name: "Francisco Hernández", role: "Atención al cliente · Búsqueda de vehículos", bio: "Responsable de atención al cliente y localización de vehículos según las necesidades de cada encargo.", phone: "622 885 087" },
+      { initials: "AO", name: "Alonso Ocaña", role: "Búsqueda de vehículos · Importación", bio: "Responsable del proceso de importación, con más de cuatro años de experiencia en operaciones desde la Unión Europea y Reino Unido.", phone: "668 679 491" },
     ],
   },
   deliveries: {
