@@ -2,14 +2,14 @@ import { copy } from "../content";
 
 const visualImages = [
   {
-    src: "https://images.pexels.com/photos/4141958/pexels-photo-4141958.jpeg?auto=compress&cs=tinysrgb&w=1400",
-    alt: "Detalle de un vehículo premium en un entorno arquitectónico",
-    label: "Diseño y presencia",
+    src: "https://images.pexels.com/photos/3894047/pexels-photo-3894047.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    alt: "Vista frontal de un Rolls-Royce negro en un espacio de exposición",
+    label: "Presencia y carácter",
   },
   {
-    src: "https://images.pexels.com/photos/9717207/pexels-photo-9717207.jpeg?auto=compress&cs=tinysrgb&w=1400",
-    alt: "Interior de automóvil con salpicadero y pantalla multimedia",
-    label: "Cada detalle cuenta",
+    src: "https://images.pexels.com/photos/9717207/pexels-photo-9717207.jpeg?auto=compress&cs=tinysrgb&w=1800",
+    alt: "Detalle del salpicadero y la pantalla multimedia de un automóvil de lujo",
+    label: "Diseño interior",
   },
 ];
 
@@ -30,9 +30,9 @@ export default function HowItWorks() {
 
         <ol className="grid gap-px border border-steel/20 bg-steel/20 md:grid-cols-5">
           {how.steps.map((step) => (
-            <li key={step.n} className="flex min-h-[280px] flex-col bg-bone p-6 md:min-h-[360px] md:p-7">
+            <li key={step.n} className="flex min-h-[280px] flex-col bg-bone p-6 md:min-h-[310px] md:p-7">
               <span className="font-mono text-[11px] text-port-ink">{step.n}</span>
-              <h3 className="display mt-12 text-[8vw] md:mt-20 md:text-[2vw]">{step.title}</h3>
+              <h3 className="display mt-12 text-[8vw] md:mt-16 md:text-[1.65vw]">{step.title}</h3>
               <p className="mt-5 text-[14px] leading-[1.6] text-steel">{step.body}</p>
             </li>
           ))}
