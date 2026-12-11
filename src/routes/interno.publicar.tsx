@@ -47,6 +47,8 @@ function Publicar() {
   const [reservada, setReservada] = useState(false);
   const [estado, setEstado] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [importando, setImportando] = useState(false);
+  const [avisoImportacion, setAvisoImportacion] = useState<string | null>(null);
 
   // Fotos ya alojadas, en orden. La primera es la principal de la ficha.
   const [fotos, setFotos] = useState<string[]>([]);
@@ -55,14 +57,109 @@ function Publicar() {
   const [subiendo, setSubiendo] = useState(false);
   const [avisoFoto, setAvisoFoto] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [unidadesGuardadas, setUnidadesGuardadas] = useState<Array<Unidad & { publicada: boolean }>>([]);
+  const [cargandoUnidades, setCargandoUnidades] = useState(false);
+  const [errorUnidades, setErrorUnidades] = useState<string | null>(null);
+
+  const cargarUnidades = async () => {
+    if (!token.trim()) {
+      setErrorUnidades("Introduce el token de acceso para consultar las unidades.");
+      return;
+    }
+    setCargandoUnidades(true);
+    setErrorUnidades(null);
+    try {
+      const res = await fetch("/api/unidades", {
+        headers: { "x-vantis-token": token },
+      });
+      const datos = await leerRespuesta(res);
+      if (!res.ok) {
+        setErrorUnidades(datos.error ?? `No se han podido cargar las unidades (${res.status}).`);
+        return;
+      }
+      setUnidadesGuardadas(datos.unidades ?? []);
+    } catch (e) {
+      setErrorUnidades(e instanceof Error ? e.message : "Fallo de red al cargar las unidades.");
+    } finally {
+      setCargandoUnidades(false);
+    }
+  };
+
+  const retirarUnidad = async (u: Unidad & { publicada: boolean }) => {
+    if (!u.publicada) return;
+    const confirmado = window.confirm(`¿Retirar «${u.model}» de la web? Se conservará como borrador en el inventario.`);
+    if (!confirmado) return;
+    setCargandoUnidades(true);
+    setErrorUnidades(null);
+    try {
+      const res = await fetch("/api/unidades", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-vantis-token": token },
+        body: JSON.stringify({ unidad: u, publicada: false }),
+      });
+      const datos = await leerRespuesta(res);
+      if (!res.ok) {
+        setErrorUnidades(datos.error ?? `No se ha podido retirar la unidad (${res.status}).`);
+        return;
+      }
+      setUnidadesGuardadas((prev) => prev.map((item) => item.id === u.id ? { ...item, publicada: false } : item));
+    } catch (e) {
+      setErrorUnidades(e instanceof Error ? e.message : "Fallo de red al retirar la unidad.");
+    } finally {
+      setCargandoUnidades(false);
+    }
+  };
+
+  const retirarTodas = async () => {
+    const publicadas = unidadesGuardadas.filter((u) => u.publicada);
+    if (!publicadas.length) return;
+    const confirmado = window.confirm(`Vas a retirar ${publicadas.length} vehículo(s) de la web. Se conservarán como borradores. ¿Continuar?`);
+    if (!confirmado) return;
+    setCargandoUnidades(true);
+    setErrorUnidades(null);
+    try {
+      for (const unidad of publicadas) {
+        const res = await fetch("/api/unidades", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-vantis-token": token },
+          body: JSON.stringify({ unidad, publicada: false }),
+        });
+        const datos = await leerRespuesta(res);
+        if (!res.ok) throw new Error(datos.error ?? `Error al retirar ${unidad.model} (${res.status})`);
+      }
+      setUnidadesGuardadas((prev) => prev.map((u) => ({ ...u, publicada: false })));
+    } catch (e) {
+      setErrorUnidades(e instanceof Error ? e.message : "No se han podido retirar todas las publicaciones.");
+      await cargarUnidades();
+    } finally {
+      setCargandoUnidades(false);
+    }
+  };
+
+  const editarUnidad = (u: Unidad & { publicada: boolean }) => {
+    setF({
+      id: u.id, modelo: u.model, anio: u.year, km: u.km, mercado: u.market,
+      precio: u.price, resumen: u.summary, equipamiento: u.equipment.join("\n"),
+    });
+    setSpec(u.spec ?? {});
+    setUrl(u.sourceUrl ?? "");
+    setFotos(u.gallery?.length ? u.gallery : (u.image ? [u.image] : []));
+    setReservada(u.reserved);
+    setAnalisis(null);
+    setPendientes((prev) => {
+      prev.forEach((p) => URL.revokeObjectURL(p.vistaPrevia));
+      return [];
+    });
+    setEstado({ tipo: "ok", texto: `Editando «${u.model}». Al guardar, se actualizará esta unidad.` });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const elegirFotos = async (lista: FileList | null) => {
     if (!lista?.length) return;
     setAvisoFoto(null);
     try {
       const listas = await Promise.all(Array.from(lista).map(comprimirImagen));
-      setPendientes((prev) => [...prev, ...listas]);
-    } catch (e) {
+      setPendientes((prev) => [...prev, ...listas]);    } catch (e) {
       setAvisoFoto(e instanceof Error ? e.message : "No se han podido leer las imágenes");
     }
   };
@@ -92,6 +189,44 @@ function Publicar() {
       setAvisoFoto(e instanceof Error ? e.message : "Fallo de red al subir");
     } finally {
       setSubiendo(false);
+    }
+  };
+
+  const importarDesdeUrl = async () => {
+    if (!url.trim() || !token.trim()) {
+      setAvisoImportacion("Introduce el enlace del anuncio y el token de acceso.");
+      return;
+    }
+    setImportando(true);
+    setAvisoImportacion(null);
+    try {
+      const res = await fetch("/api/importar-anuncio", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-vantis-token": token },
+        body: JSON.stringify({ url: url.trim() }),
+      });
+      const datos = await leerRespuesta(res);
+      if (!res.ok) throw new Error(datos.error ?? `No se ha podido importar el anuncio (${res.status}).`);
+      const textoImportado = String(datos.texto ?? "");
+      const resultado = parsearAnuncio(textoImportado, String(datos.url ?? url));
+      setTexto(textoImportado);
+      setAnalisis(resultado);
+      setF((prev) => ({
+        ...prev,
+        modelo: resultado.modelo || String(datos.modelo ?? prev.modelo),
+        anio: resultado.anio || String(datos.anio ?? prev.anio),
+        km: resultado.km || String(datos.km ?? prev.km),
+        mercado: resultado.mercado || prev.mercado,
+        precio: resultado.precio || String(datos.precio ?? prev.precio),
+        resumen: String(datos.descripcion ?? prev.resumen),
+        equipamiento: resultado.equipamiento.join("\\n") || prev.equipamiento,
+      }));
+      setSpec(resultado.spec);
+      setAvisoImportacion("Datos importados. Revisa todos los campos: el portal puede omitir información o mostrar datos incompletos.");
+    } catch (error) {
+      setAvisoImportacion(error instanceof Error ? error.message : "No se ha podido importar el anuncio.");
+    } finally {
+      setImportando(false);
     }
   };
 
@@ -196,13 +331,68 @@ function Publicar() {
           son del vendedor. Sube las tuyas o déjalo con el marcador de foto pendiente.
         </p>
 
+        <section className="mt-8 border border-steel/25 bg-white/30 p-5 md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="label">Inventario de la web</p>
+              <p className="mt-2 text-sm text-steel">Consulta los coches publicados y los borradores. Puedes abrir cualquiera para editarlo.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {unidadesGuardadas.some((u) => u.publicada) ? (
+                <button type="button" onClick={() => void retirarTodas()} disabled={cargandoUnidades}
+                  className="border border-danger/50 px-4 py-3 font-mono text-[10px] uppercase tracking-label text-danger disabled:opacity-40">
+                  Retirar todas las publicadas ({unidadesGuardadas.filter((u) => u.publicada).length})
+                </button>
+              ) : null}
+              <button type="button" onClick={() => void cargarUnidades()} disabled={cargandoUnidades || !token.trim()}
+                className="bg-graphite px-5 py-3 font-mono text-[10px] uppercase tracking-label text-bone disabled:opacity-40">
+                {cargandoUnidades ? "Cargando…" : "Cargar unidades"}
+              </button>
+            </div>
+          </div>
+          {errorUnidades ? <p role="alert" className="mt-4 border-l-2 border-danger pl-3 font-mono text-[11px] text-danger">{errorUnidades}</p> : null}
+          {unidadesGuardadas.length ? (
+            <div className="mt-5 divide-y divide-steel/20">
+              {unidadesGuardadas.map((u) => (
+                <div key={u.id} className="flex flex-wrap items-center gap-4 py-4">
+                  {u.image ? <img src={u.image} alt="" className="h-16 w-24 shrink-0 object-cover" /> : <div className="h-16 w-24 shrink-0 bg-steel/10" />}
+                  <div className="min-w-0 flex-1">                    <p className="font-medium text-graphite">{u.model}</p>
+                    <p className="mt-1 font-mono text-[10px] text-steel">{u.id} · {u.year || "Año sin indicar"} · {u.price || "Precio pendiente"}</p>
+                    <p className="mt-1 font-mono text-[9px] uppercase tracking-label text-steel">{u.publicada ? "Publicada" : "Borrador"}{u.reserved ? " · Reservada" : ""}</p>
+                  </div>
+                  <button type="button" onClick={() => editarUnidad(u)}
+                    className="border border-graphite px-4 py-2.5 font-mono text-[10px] uppercase tracking-label text-graphite">
+                    Editar
+                  </button>
+                  {u.publicada ? (
+                    <button type="button" onClick={() => void retirarUnidad(u)} disabled={cargandoUnidades}
+                      className="border border-danger/50 px-4 py-2.5 font-mono text-[10px] uppercase tracking-label text-danger disabled:opacity-40">
+                      Retirar de la web
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : unidadesGuardadas.length === 0 && !errorUnidades ? (
+            <p className="mt-5 font-mono text-[11px] text-steel">Pulsa «Cargar unidades» para consultar el inventario guardado.</p>
+          ) : null}
+        </section>
+
         <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-14">
           {/* --- Entrada --- */}
           <section className="flex flex-col gap-5">
             <Campo etiqueta="Token de acceso" valor={token} onChange={setToken} tipo="password"
               ayuda="El valor de ADMIN_TOKEN configurado en Vercel." />
             <Campo etiqueta="Enlace del anuncio" valor={url} onChange={setUrl}
-              ayuda="Solo se guarda como referencia interna. No se publica." />
+              ayuda="Enlace original de Mobile.de o AutoScout24. Se guarda como referencia interna." />
+
+            <button type="button" onClick={() => void importarDesdeUrl()} disabled={importando || !url.trim() || !token.trim()}
+              className="self-start border border-port-ink bg-port/30 px-6 py-3.5 font-mono text-[10px] uppercase tracking-label text-graphite disabled:opacity-40">
+              {importando ? "Leyendo anuncio…" : "Importar datos desde enlace"}
+            </button>
+            {avisoImportacion ? (
+              <p role="status" className="border-l-2 border-port pl-3 font-mono text-[11px] leading-[1.6] text-steel">{avisoImportacion}</p>
+            ) : null}
 
             <label className="block">
               <span className="label mb-2 block">Texto del anuncio</span>
@@ -333,8 +523,7 @@ function Publicar() {
                         <button
                           type="button"
                           onClick={() => {
-                            URL.revokeObjectURL(p.vistaPrevia);
-                            setPendientes((prev) => prev.filter((_, j) => j !== i));
+                            URL.revokeObjectURL(p.vistaPrevia);                            setPendientes((prev) => prev.filter((_, j) => j !== i));
                           }}
                           className="absolute right-0 top-0 bg-graphite px-2 py-1 font-mono text-[10px] text-bone"
                           aria-label="Quitar"

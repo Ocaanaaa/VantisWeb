@@ -222,13 +222,19 @@ export function parsearAnuncio(texto: string, url = ""): FichaExtraida {
   const kmTexto = km ? agrupar(Number(km[1].replace(/[^\d]/g, ""))) + " km" : "";
 
   // --- Precio ---
-  const precio = t.match(/(?:€|eur)\s*([0-9][0-9.,\s]{3,12})|([0-9][0-9.,\s]{3,12})\s*(?:€|eur)/i);
+  // Prioriza una línea identificada como precio para evitar confundir cuotas,
+  // depósitos o importes de financiación que aparezcan en la descripción.
+  const lineaPrecio = lineas.find((l) => /^(preis|price|kaufpreis|precio|verkaufspreis)\s*:/i.test(l));
+  const precioEtiquetado = lineaPrecio?.match(/(?:€|eur)\s*([0-9][0-9.,\s]{3,12})|([0-9][0-9.,\s]{3,12})\s*(?:€|eur)/i);
+  const precio = precioEtiquetado ?? t.match(/(?:€|eur)\s*([0-9][0-9.,\s]{3,12})|([0-9][0-9.,\s]{3,12})\s*(?:€|eur)/i);
   const precioTexto = precio ? normalizarPrecio(precio[1] ?? precio[2]) : "";
 
   // --- Año, de la primera matriculación ---
   let anio = "";
-  const deFirstReg = (spec.firstReg ?? "").match(/([0-9]{4})/);
+  const deFirstReg = (spec.firstReg ?? "").match(/((?:19|20)\d{2})/);
+  const deFechaEnTexto = t.match(/\b(?:ez|erstzulassung|first registration|primera matriculaci[oó]n)\s*:?\s*(?:\d{1,2}[./-])?((?:19|20)\d{2})\b/i);
   if (deFirstReg) anio = deFirstReg[1];
+  else if (deFechaEnTexto) anio = deFechaEnTexto[1];
 
   // --- Mercado ---
   let mercado = "";
