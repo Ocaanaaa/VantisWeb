@@ -83,6 +83,31 @@ function Publicar() {
     }
   };
 
+  const retirarUnidad = async (u: Unidad & { publicada: boolean }) => {
+    if (!u.publicada) return;
+    const confirmado = window.confirm(`¿Retirar «${u.model}» de la web? Se conservará como borrador en el inventario.`);
+    if (!confirmado) return;
+    setCargandoUnidades(true);
+    setErrorUnidades(null);
+    try {
+      const res = await fetch("/api/unidades", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-vantis-token": token },
+        body: JSON.stringify({ unidad: u, publicada: false }),
+      });
+      const datos = await leerRespuesta(res);
+      if (!res.ok) {
+        setErrorUnidades(datos.error ?? `No se ha podido retirar la unidad (${res.status}).`);
+        return;
+      }
+      setUnidadesGuardadas((prev) => prev.map((item) => item.id === u.id ? { ...item, publicada: false } : item));
+    } catch (e) {
+      setErrorUnidades(e instanceof Error ? e.message : "Fallo de red al retirar la unidad.");
+    } finally {
+      setCargandoUnidades(false);
+    }
+  };
+
   const editarUnidad = (u: Unidad & { publicada: boolean }) => {
     setF({
       id: u.id, modelo: u.model, anio: u.year, km: u.km, mercado: u.market,
@@ -267,6 +292,12 @@ function Publicar() {
                     className="border border-graphite px-4 py-2.5 font-mono text-[10px] uppercase tracking-label text-graphite">
                     Editar
                   </button>
+                  {u.publicada ? (
+                    <button type="button" onClick={() => void retirarUnidad(u)} disabled={cargandoUnidades}
+                      className="border border-danger/50 px-4 py-2.5 font-mono text-[10px] uppercase tracking-label text-danger disabled:opacity-40">
+                      Retirar de la web
+                    </button>
+                  ) : null}
                 </div>
               ))}
             </div>
