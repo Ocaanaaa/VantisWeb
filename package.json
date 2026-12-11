@@ -40,5 +40,9 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "overrides": {
+    "@tanstack/react-store": "0.11.2",
+    "@tanstack/store": "0.11.2"
   }
 }
