@@ -55,6 +55,51 @@ function Publicar() {
   const [subiendo, setSubiendo] = useState(false);
   const [avisoFoto, setAvisoFoto] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [unidadesGuardadas, setUnidadesGuardadas] = useState<Array<Unidad & { publicada: boolean }>>([]);
+  const [cargandoUnidades, setCargandoUnidades] = useState(false);
+  const [errorUnidades, setErrorUnidades] = useState<string | null>(null);
+
+  const cargarUnidades = async () => {
+    if (!token.trim()) {
+      setErrorUnidades("Introduce el token de acceso para consultar las unidades.");
+      return;
+    }
+    setCargandoUnidades(true);
+    setErrorUnidades(null);
+    try {
+      const res = await fetch("/api/unidades", {
+        headers: { "x-vantis-token": token },
+      });
+      const datos = await leerRespuesta(res);
+      if (!res.ok) {
+        setErrorUnidades(datos.error ?? `No se han podido cargar las unidades (\u{24}{res.status}).`);
+        return;
+      }
+      setUnidadesGuardadas(datos.unidades ?? []);
+    } catch (e) {
+      setErrorUnidades(e instanceof Error ? e.message : "Fallo de red al cargar las unidades.");
+    } finally {
+      setCargandoUnidades(false);
+    }
+  };
+
+  const editarUnidad = (u: Unidad & { publicada: boolean }) => {
+    setF({
+      id: u.id, modelo: u.model, anio: u.year, km: u.km, mercado: u.market,
+      precio: u.price, resumen: u.summary, equipamiento: u.equipment.join("\n"),
+    });
+    setSpec(u.spec ?? {});
+    setUrl(u.sourceUrl ?? "");
+    setFotos(u.gallery?.length ? u.gallery : (u.image ? [u.image] : []));
+    setReservada(u.reserved);
+    setAnalisis(null);
+    setPendientes((prev) => {
+      prev.forEach((p) => URL.revokeObjectURL(p.vistaPrevia));
+      return [];
+    });
+    setEstado({ tipo: "ok", texto: `Editando «\u{24}{u.model}». Al guardar, se actualizará esta unidad.` });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const elegirFotos = async (lista: FileList | null) => {
     if (!lista?.length) return;
@@ -195,6 +240,40 @@ function Publicar() {
           y publicas. <strong className="text-graphite">Las fotos del anuncio no se copian</strong>:
           son del vendedor. Sube las tuyas o déjalo con el marcador de foto pendiente.
         </p>
+
+        <section className="mt-8 border border-steel/25 bg-white/30 p-5 md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="label">Inventario de la web</p>
+              <p className="mt-2 text-sm text-steel">Consulta los coches publicados y los borradores. Puedes abrir cualquiera para editarlo.</p>
+            </div>
+            <button type="button" onClick={() => void cargarUnidades()} disabled={cargandoUnidades || !token.trim()}
+              className="bg-graphite px-5 py-3 font-mono text-[10px] uppercase tracking-label text-bone disabled:opacity-40">
+              {cargandoUnidades ? "Cargando…" : "Cargar unidades"}
+            </button>
+          </div>
+          {errorUnidades ? <p role="alert" className="mt-4 border-l-2 border-danger pl-3 font-mono text-[11px] text-danger">{errorUnidades}</p> : null}
+          {unidadesGuardadas.length ? (
+            <div className="mt-5 divide-y divide-steel/20">
+              {unidadesGuardadas.map((u) => (
+                <div key={u.id} className="flex flex-wrap items-center gap-4 py-4">
+                  {u.image ? <img src={u.image} alt="" className="h-16 w-24 shrink-0 object-cover" /> : <div className="h-16 w-24 shrink-0 bg-steel/10" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-graphite">{u.model}</p>
+                    <p className="mt-1 font-mono text-[10px] text-steel">{u.id} · {u.year || "Año sin indicar"} · {u.price || "Precio pendiente"}</p>
+                    <p className="mt-1 font-mono text-[9px] uppercase tracking-label text-steel">{u.publicada ? "Publicada" : "Borrador"}{u.reserved ? " · Reservada" : ""}</p>
+                  </div>
+                  <button type="button" onClick={() => editarUnidad(u)}
+                    className="border border-graphite px-4 py-2.5 font-mono text-[10px] uppercase tracking-label text-graphite">
+                    Editar
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : unidadesGuardadas.length === 0 && !errorUnidades ? (
+            <p className="mt-5 font-mono text-[11px] text-steel">Pulsa «Cargar unidades» para consultar el inventario guardado.</p>
+          ) : null}
+        </section>
 
         <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-14">
           {/* --- Entrada --- */}
