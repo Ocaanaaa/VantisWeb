@@ -1,5 +1,18 @@
 import { copy } from "../content";
 
+const visualImages = [
+  {
+    src: "https://images.pexels.com/photos/4141958/pexels-photo-4141958.jpeg?auto=compress&cs=tinysrgb&w=1400",
+    alt: "Detalle de un vehículo premium en un entorno arquitectónico",
+    label: "Diseño y presencia",
+  },
+  {
+    src: "https://images.pexels.com/photos/9717207/pexels-photo-9717207.jpeg?auto=compress&cs=tinysrgb&w=1400",
+    alt: "Interior de automóvil con salpicadero y pantalla multimedia",
+    label: "Cada detalle cuenta",
+  },
+];
+
 export default function HowItWorks() {
   const { how } = copy;
   return (
@@ -24,6 +37,27 @@ export default function HowItWorks() {
             </li>
           ))}
         </ol>
+
+        <div className="mt-16 grid gap-4 md:grid-cols-[1.25fr_0.75fr] md:gap-6">
+          {visualImages.map((item, index) => (
+            <figure key={item.src} className="group relative overflow-hidden bg-graphite">
+              <img
+                src={item.src}
+                alt={item.alt}
+                loading="lazy"
+                decoding="async"
+                className={`h-[280px] w-full object-cover transition-transform duration-700 group-hover:scale-[1.025] md:h-[420px] ${index === 0 ? "object-center" : "object-center"}`}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-graphite/75 via-transparent to-transparent" />
+              <figcaption className="absolute bottom-5 left-5 font-mono text-[10px] uppercase tracking-label text-bone md:bottom-7 md:left-7">
+                {item.label}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+        <p className="mt-3 text-right font-mono text-[9px] uppercase tracking-[0.12em] text-steel/60">
+          Fotografía de ambientación · Pexels
+        </p>
       </div>
     </section>
   );
