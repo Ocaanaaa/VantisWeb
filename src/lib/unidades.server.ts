@@ -64,22 +64,9 @@ function aUnidad(f: Record<string, unknown>): Unidad {
 
 /** Las del archivo, para cuando aún no hay base de datos. */
 function deRespaldo(): Unidad[] {
-  return copy.available.items.map((u) => ({
-    id: u.id,
-    slug: u.slug,
-    model: u.model,
-    year: u.year,
-    km: u.km,
-    market: u.market,
-    price: u.price,
-    reserved: u.reserved,
-    image: u.image ?? null,
-    gallery: u.gallery ?? [],
-    summary: u.summary,
-    spec: u.spec as unknown as Record<string, string>,
-    equipment: u.equipment,
-    sourceUrl: null,
-  }));
+  // Nunca mostrar fichas de demostración como si fueran vehículos reales.
+  // Sin base de datos configurada, el catálogo queda vacío hasta publicar unidades verificadas.
+  return [];
 }
 
 /**
