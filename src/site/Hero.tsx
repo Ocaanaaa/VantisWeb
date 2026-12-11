@@ -3,6 +3,9 @@ import gsap from "gsap";
 import { copy } from "../content";
 import { useMotion } from "../lib/motion";
 
+const heroImage =
+  "https://images.pexels.com/photos/4157182/pexels-photo-4157182.jpeg?auto=compress&cs=tinysrgb&w=2200";
+
 export default function Hero() {
   const { hero } = copy;
   const root = useRef<HTMLElement>(null);
@@ -38,6 +41,14 @@ export default function Hero() {
       className="relative isolate flex min-h-[92svh] w-full flex-col justify-center overflow-hidden bg-graphite pb-20 pt-32 text-bone md:min-h-[100svh] md:pb-24"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <img
+          src={heroImage}
+          alt=""
+          fetchPriority="high"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-graphite via-graphite/85 to-graphite/35" />
+        <div className="absolute inset-0 bg-gradient-to-t from-graphite via-transparent to-graphite/25" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_78%_48%,rgba(184,148,46,0.13),transparent_42%)]" />
         <div className="absolute inset-y-0 right-[12%] hidden w-px bg-bone/[0.08] md:block" />
         <div className="absolute inset-y-0 right-[28%] hidden w-px bg-bone/[0.05] md:block" />
