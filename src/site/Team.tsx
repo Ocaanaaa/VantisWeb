@@ -21,7 +21,7 @@ export default function Team() {
                 <p className="label mt-2 text-port">{m.role}</p>
               </div>
               <p className="max-w-[46ch] text-[15px] leading-[1.55] text-bone/70">{m.bio}</p>
-              <a href={`tel:${m.phone.replace(/\\s/g, "")}`} className="mt-auto inline-flex items-center gap-3 font-mono text-[11px] text-bone/80 underline-offset-4 transition-colors hover:text-port hover:underline">
+              <a href={`tel:${m.phone.replaceAll(" ", "")}`} className="mt-auto inline-flex items-center gap-3 font-mono text-[11px] text-bone/80 underline-offset-4 transition-colors hover:text-port hover:underline">
                 <span className="text-port">T</span>{m.phone}
               </a>
             </article>
