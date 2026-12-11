@@ -72,7 +72,7 @@ function Publicar() {
       });
       const datos = await leerRespuesta(res);
       if (!res.ok) {
-        setErrorUnidades(datos.error ?? `No se han podido cargar las unidades (\u{24}{res.status}).`);
+        setErrorUnidades(datos.error ?? `No se han podido cargar las unidades (${res.status}).`);
         return;
       }
       setUnidadesGuardadas(datos.unidades ?? []);
@@ -97,7 +97,7 @@ function Publicar() {
       prev.forEach((p) => URL.revokeObjectURL(p.vistaPrevia));
       return [];
     });
-    setEstado({ tipo: "ok", texto: `Editando «\u{24}{u.model}». Al guardar, se actualizará esta unidad.` });
+    setEstado({ tipo: "ok", texto: `Editando «${u.model}». Al guardar, se actualizará esta unidad.` });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
