@@ -252,11 +252,11 @@ export const copy = {
   },
   team: {
     eyebrow: "Equipo",
-    title: "Dos personas. Ningún intermediario.",
-    body: "No hay centralita ni comerciales rotando. Hablas siempre con quien busca tu coche y con quien lo trae.",
+    title: "Personas detrás de cada operación.",
+    body: "Un trato directo desde la primera búsqueda hasta que el vehículo está en España. Nos implicamos personalmente en cada encargo.",
     members: [
-      { initials: "··", name: "Nombre Apellido", role: "Localización y compra", bio: "Pendiente de completar: dos o tres frases sobre trayectoria, mercados que cubre y por qué se le da bien encontrar unidades difíciles.", email: "nombre@vantismotors.com" },
-      { initials: "··", name: "Nombre Apellido", role: "Importación y homologación", bio: "Pendiente de completar: dos o tres frases sobre trayectoria, aduanas, homologación individual y trato con la administración.", email: "nombre@vantismotors.com" },
+      { initials: "FH", name: "Francisco Hernández", role: "Atención al cliente · Búsqueda de unidades", bio: "Francisco es el principal responsable del trato con los clientes y de localizar vehículos que encajen con cada encargo. Te acompaña durante la búsqueda y el proceso de selección de la unidad.", phone: "622 885 087" },
+      { initials: "AO", name: "Alonso Ocaña", role: "Búsqueda de unidades · Proceso de importación", bio: "Además de participar en la búsqueda de vehículos, coordina el proceso de importación. Cuenta con más de cuatro años de experiencia importando coches desde la Unión Europea y Reino Unido.", phone: "668 679 491" },
     ],
   },
   deliveries: {
