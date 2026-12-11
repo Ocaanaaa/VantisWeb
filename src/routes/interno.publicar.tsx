@@ -108,6 +108,32 @@ function Publicar() {
     }
   };
 
+  const retirarTodas = async () => {
+    const publicadas = unidadesGuardadas.filter((u) => u.publicada);
+    if (!publicadas.length) return;
+    const confirmado = window.confirm(`Vas a retirar ${publicadas.length} vehículo(s) de la web. Se conservarán como borradores. ¿Continuar?`);
+    if (!confirmado) return;
+    setCargandoUnidades(true);
+    setErrorUnidades(null);
+    try {
+      for (const unidad of publicadas) {
+        const res = await fetch("/api/unidades", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-vantis-token": token },
+          body: JSON.stringify({ unidad, publicada: false }),
+        });
+        const datos = await leerRespuesta(res);
+        if (!res.ok) throw new Error(datos.error ?? `Error al retirar ${unidad.model} (${res.status})`);
+      }
+      setUnidadesGuardadas((prev) => prev.map((u) => ({ ...u, publicada: false })));
+    } catch (e) {
+      setErrorUnidades(e instanceof Error ? e.message : "No se han podido retirar todas las publicaciones.");
+      await cargarUnidades();
+    } finally {
+      setCargandoUnidades(false);
+    }
+  };
+
   const editarUnidad = (u: Unidad & { publicada: boolean }) => {
     setF({
       id: u.id, modelo: u.model, anio: u.year, km: u.km, mercado: u.market,
@@ -272,10 +298,18 @@ function Publicar() {
               <p className="label">Inventario de la web</p>
               <p className="mt-2 text-sm text-steel">Consulta los coches publicados y los borradores. Puedes abrir cualquiera para editarlo.</p>
             </div>
-            <button type="button" onClick={() => void cargarUnidades()} disabled={cargandoUnidades || !token.trim()}
-              className="bg-graphite px-5 py-3 font-mono text-[10px] uppercase tracking-label text-bone disabled:opacity-40">
-              {cargandoUnidades ? "Cargando…" : "Cargar unidades"}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {unidadesGuardadas.some((u) => u.publicada) ? (
+                <button type="button" onClick={() => void retirarTodas()} disabled={cargandoUnidades}
+                  className="border border-danger/50 px-4 py-3 font-mono text-[10px] uppercase tracking-label text-danger disabled:opacity-40">
+                  Retirar todas las publicadas ({unidadesGuardadas.filter((u) => u.publicada).length})
+                </button>
+              ) : null}
+              <button type="button" onClick={() => void cargarUnidades()} disabled={cargandoUnidades || !token.trim()}
+                className="bg-graphite px-5 py-3 font-mono text-[10px] uppercase tracking-label text-bone disabled:opacity-40">
+                {cargandoUnidades ? "Cargando…" : "Cargar unidades"}
+              </button>
+            </div>
           </div>
           {errorUnidades ? <p role="alert" className="mt-4 border-l-2 border-danger pl-3 font-mono text-[11px] text-danger">{errorUnidades}</p> : null}
           {unidadesGuardadas.length ? (
