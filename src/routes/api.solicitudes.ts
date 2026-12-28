@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getEnv } from "../lib/runtimeEnv.server";
 
 /**
  * Encargos del formulario.
@@ -21,7 +22,7 @@ function json(datos: unknown, status = 200): Response {
 }
 
 function autorizado(request: Request): boolean {
-  const esperado = process.env.ADMIN_TOKEN;
+  const esperado = getEnv("ADMIN_TOKEN");
   if (!esperado) return false;
   return request.headers.get("x-vantis-token") === esperado;
 }
