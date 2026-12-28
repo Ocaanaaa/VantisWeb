@@ -1,9 +1,6 @@
 import { Pool } from "pg";
 
-/**
- * Postgres se configura por petición. En Cloudflare Workers, process.env está
- * disponible dentro del handler, no debe capturarse en el ámbito del módulo.
- */
+/** La configuración se lee dentro de la petición, no al cargar el Worker. */
 function cadenaConexion(): string {
   return process.env.POSTGRES_URL ?? process.env.DATABASE_URL ?? "";
 }
@@ -13,8 +10,10 @@ export function hayBaseDeDatos(): boolean {
 }
 
 function esLocal(cadena: string): boolean {
-  if (/[?&]host=(%2F|\\/)/i.test(cadena)) return true;
-  return /@(localhost|127\\.0\\.0\\.1|\\[::1\\])[:/]/i.test(cadena);
+  const lower = cadena.toLowerCase();
+  if (lower.includes("host=%2f") || lower.includes("host=/")) return true;
+  return ["@localhost:", "@localhost/", "@127.0.0.1:", "@127.0.0.1/", "@[::1]:", "@[::1]/"]
+    .some((parte) => lower.includes(parte));
 }
 
 function sinSslmode(cadena: string): string {
