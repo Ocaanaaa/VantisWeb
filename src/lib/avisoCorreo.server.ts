@@ -1,14 +1,15 @@
 import type { SolicitudEntrante } from "./solicitudes";
+import { getEnv } from "./runtimeEnv.server";
 
 /** Aviso por correo después de guardar el encargo. Nunca debe hacer fallar el registro. */
 export function hayCorreo(): boolean {
-  return Boolean(process.env.RESEND_API_KEY && process.env.NOTIFY_EMAIL);
+  return Boolean(getEnv("RESEND_API_KEY") && getEnv("NOTIFY_EMAIL"));
 }
 
 export async function avisarEncargo(ref: string, s: SolicitudEntrante): Promise<boolean> {
-  const CLAVE = process.env.RESEND_API_KEY ?? "";
-  const DESTINO = process.env.NOTIFY_EMAIL ?? "";
-  const REMITENTE = process.env.NOTIFY_FROM ?? "Vantis Motors <onboarding@resend.dev>";
+  const CLAVE = getEnv("RESEND_API_KEY");
+  const DESTINO = getEnv("NOTIFY_EMAIL");
+  const REMITENTE = getEnv("NOTIFY_FROM") || "Vantis Motors <onboarding@resend.dev>";
   if (!CLAVE || !DESTINO) return false;
 
   const cuerpo = [
