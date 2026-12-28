@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "build:cloudflare": "CLOUDFLARE_BUILD=1 vite build",
     "deploy:cloudflare": "npm run build:cloudflare && wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "preview:cloudflare": "CLOUDFLARE_BUILD=1 vite preview"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.1",
