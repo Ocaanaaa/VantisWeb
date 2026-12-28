@@ -29,7 +29,7 @@ export const Route = createFileRoute("/api/subir")({
         if (!autorizado(request)) return json({ error: "No autorizado" }, 401);
         // Solo qué variables existen, nunca su valor.
         const { destino, diagnostico } = await import("../lib/almacenFotos.server");
-        return json({ destino, ...diagnostico });
+        return json({ destino: destino(), ...diagnostico() });
       },
 
       POST: async ({ request }) => {
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/subir")({
         const { guardarFoto, destino, TIPOS_ACEPTADOS } = await import(
           "../lib/almacenFotos.server"
         );
-        if (!destino) {
+        if (!destino()) {
           return json(
             {
               error:
@@ -75,7 +75,7 @@ export const Route = createFileRoute("/api/subir")({
           return json({ error: e instanceof Error ? e.message : "Error al guardar la foto" }, 500);
         }
 
-        return json({ ok: true, urls, destino });
+        return json({ ok: true, urls, destino: destino() });
       },
     },
   },
