@@ -1,156 +1,90 @@
 import { randomBytes } from "node:crypto";
 
-/**
- * Dónde acaban las fotos que se suben desde el panel.
- *
- * Dos destinos, y el que se use depende de qué variables haya puestas:
- *
- * - **Vercel Blob** si hay almacén vinculado. Es lo que va a haber en
- *   producción: el sistema de archivos de una función es efímero y de solo
- *   lectura, así que escribir en disco allí no serviría de nada.
- * - **Disco** si existe MEDIA_DIR. Solo para desarrollo y para las pruebas de
- *   extremo a extremo, que así ejercitan el mismo camino que producción en vez
- *   de dar la subida por supuesta.
- *
- * Sin ninguna de las dos, la subida devuelve 503 y lo dice. No hay un tercer
- * modo que finja haber guardado algo.
- */
+export type Destino = "r2" | "blob" | "disco" | null;
 
-export type Destino = "blob" | "disco" | null;
+export function destino(): Destino {
+  if (process.env.STORAGE_DRIVER === "r2") return "r2";
+  const token = process.env.BLOB_READ_WRITE_TOKEN ?? "";
+  const storeId = process.env.BLOB_STORE_ID ?? "";
+  const dir = process.env.MEDIA_DIR ?? "";
+  return token || storeId ? "blob" : dir ? "disco" : null;
+}
 
-const TOKEN_BLOB = process.env.BLOB_READ_WRITE_TOKEN ?? "";
-const ID_BLOB = process.env.BLOB_STORE_ID ?? "";
-const DIR = process.env.MEDIA_DIR ?? "";
+export function diagnostico() {
+  return {
+    tieneTokenBlob: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+    tieneIdBlob: Boolean(process.env.BLOB_STORE_ID),
+    tieneDirectorio: Boolean(process.env.MEDIA_DIR),
+    usaR2: process.env.STORAGE_DRIVER === "r2",
+  };
+}
 
-/**
- * Se intenta Blob si hay token **o** si al menos hay un almacén vinculado.
- *
- * Vercel inyecta BLOB_STORE_ID al vincular el almacén, pero el token de
- * escritura hay que crearlo aparte, y es fácil quedarse a medias. Con solo el
- * identificador, antes salía un 503 de «no hay almacenamiento», que es
- * engañoso cuando el almacén sí existe. Ahora el error dice exactamente qué
- * falta y dónde se saca.
- */
-export const destino: Destino = TOKEN_BLOB || ID_BLOB ? "blob" : DIR ? "disco" : null;
-
-/** Para que el panel pueda decir qué falta sin enseñar ningún valor. */
-export const diagnostico = {
-  tieneTokenBlob: Boolean(TOKEN_BLOB),
-  tieneIdBlob: Boolean(ID_BLOB),
-  tieneDirectorio: Boolean(DIR),
-};
-
-/** Lo que el navegador puede convertir y lo que el sitio sabe servir. */
 const TIPOS: Record<string, string> = {
   "image/webp": "webp",
   "image/jpeg": "jpg",
   "image/png": "png",
 };
-
 export const TIPOS_ACEPTADOS = Object.keys(TIPOS);
-
-/** 12 MB. Una foto ya convertida a WebP pesa muy por debajo; esto es el tope duro. */
 export const TAMANO_MAXIMO = 12 * 1024 * 1024;
 
-/**
- * Nombre de archivo a partir de la referencia de la unidad.
- *
- * Lleva sufijo aleatorio a propósito: si republicas la misma unidad con otra
- * foto, la anterior no se queda cacheada en su sitio.
- */
 function nombrarArchivo(referencia: string, tipo: string): string {
   const base = referencia
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\\u0300-\\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "") || "unidad";
   return `${base}-${randomBytes(4).toString("hex")}.${TIPOS[tipo]}`;
 }
 
 /**
- * Sube a Vercel Blob por HTTP, sin el SDK `@vercel/blob`.
- *
- * El SDK no se puede usar aquí: al importarlo intenta leer la configuración
- * local del CLI de Vercel para buscar un token, y esa cadena de dependencias
- * (`xdg-app-paths`) usa `require`, que no existe dentro del bundle ESM de la
- * función. Revienta al cargarlo, con token o sin él. Verificado contra el
- * simulador antes de escribir esto.
- *
- * Así que se llama a la misma API a la que llamaría el SDK, con `fetch` y
- * nada más -- igual que el aviso por correo, y por el mismo motivo.
+ * Acceso dinámico al binding para que el mismo repositorio siga compilando
+ * en Vercel mientras se valida Cloudflare.
  */
-const API_BLOB = process.env.VERCEL_BLOB_API_URL ?? "https://vercel.com/api/blob";
-const VERSION_API_BLOB = "12";
+async function bucketR2(): Promise<any> {
+  const modulo = "cloudflare:workers";
+  const runtime = await import(/* @vite-ignore */ modulo);
+  return runtime.env?.VANTIS_PHOTOS ?? null;
+}
 
-/** El identificador del almacén va dentro del token: vercel_blob_rw_<id>_<...> */
+async function subirAR2(nombre: string, datos: ArrayBuffer, tipo: string): Promise<string> {
+  const bucket = await bucketR2();
+  if (!bucket) throw new Error("No está disponible el bucket R2 VANTIS_PHOTOS.");
+  const key = `unidades/${nombre}`;
+  await bucket.put(key, datos, {
+    httpMetadata: { contentType: tipo },
+  });
+  return `/media/${key}`;
+}
+
 function idDelAlmacen(token: string): string {
   return token.split("_")[3] ?? "";
 }
 
 async function subirABlob(nombre: string, datos: ArrayBuffer, tipo: string): Promise<string> {
-  if (!TOKEN_BLOB) {
-    throw new Error(
-      "El almacén de fotos está vinculado pero falta su token de escritura. " +
-        "En Vercel: Storage → tu Blob Store → Tokens, crea uno de lectura y " +
-        "escritura, y añádelo como BLOB_READ_WRITE_TOKEN en las variables de " +
-        "entorno. Después hay que redesplegar.",
-    );
-  }
+  const token = process.env.BLOB_READ_WRITE_TOKEN ?? "";
+  const storeId = process.env.BLOB_STORE_ID ?? "";
+  const api = process.env.VERCEL_BLOB_API_URL ?? "https://vercel.com/api/blob";
+  if (!token) throw new Error("Falta BLOB_READ_WRITE_TOKEN para escribir en el almacén antiguo.");
 
   const ruta = `unidades/${nombre}`;
-  const res = await fetch(`${API_BLOB}/?pathname=${encodeURIComponent(ruta)}`, {
+  const res = await fetch(`${api}/?pathname=${encodeURIComponent(ruta)}`, {
     method: "PUT",
     headers: {
-      authorization: `Bearer ${TOKEN_BLOB}`,
-      "x-api-version": VERSION_API_BLOB,
-      "x-vercel-blob-store-id": ID_BLOB || idDelAlmacen(TOKEN_BLOB),
+      authorization: `Bearer ${token}`,
+      "x-api-version": "12",
+      "x-vercel-blob-store-id": storeId || idDelAlmacen(token),
       "x-vercel-blob-access": "public",
       "x-content-type": tipo,
-      // El nombre ya lleva su propio sufijo aleatorio.
       "x-add-random-suffix": "0",
     },
     body: Buffer.from(datos),
   });
-
   if (!res.ok) {
     const detalle = await res.text().catch(() => "");
-
-    // Un almacén privado no sirve aquí: las fotos de una unidad tienen que
-    // poder verse sin credenciales, tanto en la ficha como en el portal donde
-    // se pegue el anuncio. Se avisa de lo que hay que hacer, porque el mensaje
-    // de Vercel dice qué pasa pero no cómo salir de ello.
-    if (/private (store|access)/i.test(detalle)) {
-      throw new Error(
-        "El almacén de Blob está configurado como privado, y las fotos de una " +
-          "unidad tienen que ser públicas: si no, no cargan en la ficha ni en " +
-          "coches.net. Crea un almacén de Blob con acceso público, vincúlalo al " +
-          "proyecto marcando la casilla del token de lectura y escritura, y " +
-          "redespliega.",
-      );
-    }
-
-    // El almacén al que apunta el token ya no está. Casi siempre es que se
-    // ha creado uno nuevo y no se ha redesplegado: la función sigue con la
-    // variable del despliegue anterior.
-    if (/store_not_found/i.test(detalle)) {
-      throw new Error(
-        "El token apunta a un almacén de Blob que ya no existe. Si acabas de " +
-          "crear uno nuevo, redespliega: las variables de entorno solo entran " +
-          "en despliegues nuevos, así que la función sigue usando la anterior.",
-      );
-    }
-
-    throw new Error(
-      `Vercel Blob ha respondido ${res.status}. ${
-        res.status === 403
-          ? "El token de BLOB_READ_WRITE_TOKEN no vale para este almacén."
-          : detalle.slice(0, 300)
-      }`,
-    );
+    throw new Error(`Vercel Blob ha respondido ${res.status}. ${detalle.slice(0, 300)}`);
   }
-
-  const cuerpo = (await res.json()) as { url?: string };
+  const cuerpo = await res.json() as { url?: string };
   if (!cuerpo.url) throw new Error("Vercel Blob no ha devuelto la URL de la foto.");
   return cuerpo.url;
 }
@@ -166,20 +100,19 @@ export async function guardarFoto(
   }
 
   const nombre = nombrarArchivo(referencia, tipo);
+  const destinoActual = destino();
 
-  if (destino === "blob") return subirABlob(nombre, datos, tipo);
+  if (destinoActual === "r2") return subirAR2(nombre, datos, tipo);
+  if (destinoActual === "blob") return subirABlob(nombre, datos, tipo);
 
-  if (destino === "disco") {
+  if (destinoActual === "disco") {
+    const dir = process.env.MEDIA_DIR ?? "";
     const { mkdir, writeFile } = await import("node:fs/promises");
     const { join } = await import("node:path");
-    await mkdir(DIR, { recursive: true });
-    await writeFile(join(DIR, nombre), Buffer.from(datos));
-    // MEDIA_DIR apunta a la carpeta que se sirve como /media/subidas.
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, nombre), Buffer.from(datos));
     return `/media/subidas/${nombre}`;
   }
 
-  throw new Error(
-    "No hay almacenamiento de fotos configurado. En Vercel: Storage → Create → Blob, " +
-      "y vincúlalo al proyecto para que inyecte BLOB_READ_WRITE_TOKEN.",
-  );
+  throw new Error("No hay almacenamiento de fotos configurado. Configura R2 en Cloudflare o Blob en Vercel.");
 }
