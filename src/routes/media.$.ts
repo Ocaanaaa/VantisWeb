@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { env } from "cloudflare:workers";
+import { getR2Bucket } from "../lib/runtimeEnv.server";
 
 type R2ObjectLike = {
   body: ReadableStream;
@@ -8,7 +8,7 @@ type R2ObjectLike = {
 };
 
 function bucketR2(): { get(key: string): Promise<R2ObjectLike | null> } | null {
-  return (env as any).VANTIS_PHOTOS ?? null;
+  return getR2Bucket();
 }
 
 export const Route = createFileRoute("/media/$")({
