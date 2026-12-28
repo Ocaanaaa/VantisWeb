@@ -17,7 +17,7 @@ export type { Unidad };
 export { hayBaseDeDatos };
 
 export async function prepararEsquema(): Promise<void> {
-  if (!hayBaseDeDatos) return;
+  if (!hayBaseDeDatos()) return;
   await conexion().query(`
     create table if not exists unidades (
       id            text primary key,
@@ -80,7 +80,7 @@ function deRespaldo(): Unidad[] {
  * Las escrituras no llevan este trato: ahí un fallo tiene que verse.
  */
 export async function listarPublicadas(): Promise<Unidad[]> {
-  if (!hayBaseDeDatos) return deRespaldo();
+  if (!hayBaseDeDatos()) return deRespaldo();
   try {
     await prepararEsquema();
     const { rows } = await conexion().query(
@@ -95,14 +95,14 @@ export async function listarPublicadas(): Promise<Unidad[]> {
 
 /** Todas, publicadas o no. Para el panel interno. */
 export async function listarTodas(): Promise<Array<Unidad & { publicada: boolean }>> {
-  if (!hayBaseDeDatos) return deRespaldo().map((u) => ({ ...u, publicada: true }));
+  if (!hayBaseDeDatos()) return deRespaldo().map((u) => ({ ...u, publicada: true }));
   await prepararEsquema();
   const { rows } = await conexion().query("select * from unidades order by creada desc");
   return rows.map((f) => ({ ...aUnidad(f), publicada: Boolean(f.publicada) }));
 }
 
 export async function obtenerPorSlug(slug: string): Promise<Unidad | null> {
-  if (!hayBaseDeDatos) return deRespaldo().find((u) => u.slug === slug) ?? null;
+  if (!hayBaseDeDatos()) return deRespaldo().find((u) => u.slug === slug) ?? null;
   try {
     await prepararEsquema();
     const { rows } = await conexion().query(
@@ -117,7 +117,7 @@ export async function obtenerPorSlug(slug: string): Promise<Unidad | null> {
 }
 
 export async function guardar(u: Unidad, publicada: boolean): Promise<void> {
-  if (!hayBaseDeDatos) throw new Error("No hay base de datos configurada: define POSTGRES_URL.");
+  if (!hayBaseDeDatos()) throw new Error("No hay base de datos configurada: define POSTGRES_URL.");
   await prepararEsquema();
   await conexion().query(
     `insert into unidades
@@ -140,6 +140,6 @@ export async function guardar(u: Unidad, publicada: boolean): Promise<void> {
 }
 
 export async function borrar(id: string): Promise<void> {
-  if (!hayBaseDeDatos) throw new Error("No hay base de datos configurada.");
+  if (!hayBaseDeDatos()) throw new Error("No hay base de datos configurada.");
   await conexion().query("delete from unidades where id = $1", [id]);
 }
