@@ -48,7 +48,7 @@ export const Route = createFileRoute("/api/unidades")({
         if (!autorizado(request)) return json({ error: "No autorizado" }, 401);
         const { guardar, hayBaseDeDatos } = await import("../lib/unidades.server");
         if (!hayBaseDeDatos()) {
-          return json({ error: "No hay base de datos: falta POSTGRES_URL en Vercel." }, 503);
+          return json({ error: "No hay base de datos: falta POSTGRES_URL en el entorno de ejecución." }, 503);
         }
         let cuerpo: { unidad?: Unidad; publicada?: boolean };
         try {
