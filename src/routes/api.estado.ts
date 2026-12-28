@@ -44,7 +44,7 @@ export const Route = createFileRoute("/api/estado")({
           return json({ error: "No autorizado" }, 401);
         }
 
-        const cadena = getEnv("POSTGRES_URL") ?? getEnv("DATABASE_URL") ?? "";
+        const cadena = getEnv("POSTGRES_URL") || getEnv("DATABASE_URL") || "";
         const variables = {
           POSTGRES_URL: Boolean(getEnv("POSTGRES_URL")),
           DATABASE_URL: Boolean(getEnv("DATABASE_URL")),
