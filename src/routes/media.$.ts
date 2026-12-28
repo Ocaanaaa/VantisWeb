@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { env } from "cloudflare:workers";
 
 type R2ObjectLike = {
   body: ReadableStream;
@@ -6,10 +7,8 @@ type R2ObjectLike = {
   httpMetadata?: { contentType?: string };
 };
 
-async function bucketR2(): Promise<{ get(key: string): Promise<R2ObjectLike | null> } | null> {
-  const modulo = "cloudflare:workers";
-  const runtime = await import(/* @vite-ignore */ modulo);
-  return runtime.env?.VANTIS_PHOTOS ?? null;
+function bucketR2(): { get(key: string): Promise<R2ObjectLike | null> } | null {
+  return (env as any).VANTIS_PHOTOS ?? null;
 }
 
 export const Route = createFileRoute("/media/$")({
@@ -22,7 +21,7 @@ export const Route = createFileRoute("/media/$")({
         }
 
         try {
-          const bucket = await bucketR2();
+          const bucket = bucketR2();
           if (!bucket) return new Response("Not found", { status: 404 });
           const object = await bucket.get(key);
           if (!object) return new Response("Not found", { status: 404 });
