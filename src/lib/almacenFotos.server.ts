@@ -31,16 +31,13 @@ function nombrarArchivo(referencia: string, tipo: string): string {
   const base = referencia
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "") || "unidad";
   return `${base}-${randomBytes(4).toString("hex")}.${TIPOS[tipo]}`;
 }
 
-/**
- * Acceso dinámico al binding para que el mismo repositorio siga compilando
- * en Vercel mientras se valida Cloudflare.
- */
+/** Acceso dinámico al binding para conservar compatibilidad con el build de Vercel. */
 async function bucketR2(): Promise<any> {
   const modulo = "cloudflare:workers";
   const runtime = await import(/* @vite-ignore */ modulo);
@@ -51,9 +48,7 @@ async function subirAR2(nombre: string, datos: ArrayBuffer, tipo: string): Promi
   const bucket = await bucketR2();
   if (!bucket) throw new Error("No está disponible el bucket R2 VANTIS_PHOTOS.");
   const key = `unidades/${nombre}`;
-  await bucket.put(key, datos, {
-    httpMetadata: { contentType: tipo },
-  });
+  await bucket.put(key, datos, { httpMetadata: { contentType: tipo } });
   return `/media/${key}`;
 }
 
@@ -89,11 +84,7 @@ async function subirABlob(nombre: string, datos: ArrayBuffer, tipo: string): Pro
   return cuerpo.url;
 }
 
-export async function guardarFoto(
-  datos: ArrayBuffer,
-  tipo: string,
-  referencia: string,
-): Promise<string> {
+export async function guardarFoto(datos: ArrayBuffer, tipo: string, referencia: string): Promise<string> {
   if (!TIPOS[tipo]) throw new Error(`Tipo de imagen no admitido: ${tipo}`);
   if (datos.byteLength > TAMANO_MAXIMO) {
     throw new Error(`La imagen pesa ${(datos.byteLength / 1048576).toFixed(1)} MB; el máximo son 12 MB.`);
