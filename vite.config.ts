@@ -4,15 +4,25 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
+import { fileURLToPath } from "node:url";
 
-const cloudflarePlugins =
-  process.env.CLOUDFLARE_BUILD === "1"
-    ? [cloudflare({ viteEnvironment: { name: "ssr" } })]
-    : [];
+const cloudflareBuild = process.env.CLOUDFLARE_BUILD === "1";
+const cloudflarePlugins = cloudflareBuild
+  ? [cloudflare({ viteEnvironment: { name: "ssr" } })]
+  : [];
 
 export default defineConfig({
-  // En Cloudflare el plugin va primero. En Vercel se conserva el build anterior
-  // mientras validamos la migración.
+  // En Vercel se usa un stub para que el mismo código pueda compilar sin
+  // el runtime de Cloudflare. En Workers se resuelve el módulo nativo.
+  resolve: {
+    alias: cloudflareBuild
+      ? {}
+      : {
+          "cloudflare:workers": fileURLToPath(
+            new URL("./src/lib/cloudflare-workers.stub.ts", import.meta.url),
+          ),
+        },
+  },
   ssr: { noExternal: true },
   plugins: [...cloudflarePlugins, tsconfigPaths(), tanstackStart(), react(), tailwindcss()],
 });
