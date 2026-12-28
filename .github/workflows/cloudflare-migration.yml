@@ -1,0 +1,39 @@
+name: Cloudflare migration checks
+
+on:
+  push:
+    branches:
+      - migration/cloudflare-workers
+  pull_request:
+    branches:
+      - redesign/real-content-premium
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Generate Worker types
+        run: npm run cf-typegen
+      - name: Build for Cloudflare Workers
+        run: npm run build:cloudflare
+      - name: Preview the built Worker
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 8787 > /tmp/vantis-preview.log 2>&1 &
+          PREVIEW_PID=$!
+          trap 'kill $PREVIEW_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8787/ > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/vantis-preview.log
+          exit 1
