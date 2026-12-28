@@ -1,21 +1,21 @@
 import { randomBytes } from "node:crypto";
-import { env } from "cloudflare:workers";
+import { getEnv, getR2Bucket } from "./runtimeEnv.server";
 
 export type Destino = "r2" | "blob" | "disco" | null;
 
 export function destino(): Destino {
-  if (process.env.STORAGE_DRIVER === "r2") return "r2";
-  const token = process.env.BLOB_READ_WRITE_TOKEN ?? "";
-  const storeId = process.env.BLOB_STORE_ID ?? "";
-  const dir = process.env.MEDIA_DIR ?? "";
+  if (getEnv("STORAGE_DRIVER") === "r2") return "r2";
+  const token = getEnv("BLOB_READ_WRITE_TOKEN");
+  const storeId = getEnv("BLOB_STORE_ID");
+  const dir = getEnv("MEDIA_DIR");
   return token || storeId ? "blob" : dir ? "disco" : null;
 }
 
 export function diagnostico() {
   return {
-    tieneTokenBlob: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-    tieneIdBlob: Boolean(process.env.BLOB_STORE_ID),
-    tieneDirectorio: Boolean(process.env.MEDIA_DIR),
+    tieneTokenBlob: Boolean(getEnv("BLOB_READ_WRITE_TOKEN")),
+    tieneIdBlob: Boolean(getEnv("BLOB_STORE_ID")),
+    tieneDirectorio: Boolean(getEnv("MEDIA_DIR")),
     usaR2: process.env.STORAGE_DRIVER === "r2",
   };
 }
@@ -40,7 +40,7 @@ function nombrarArchivo(referencia: string, tipo: string): string {
 
 /** Acceso dinámico al binding para conservar compatibilidad con el build de Vercel. */
 function bucketR2(): any {
-  return (env as any).VANTIS_PHOTOS ?? null;
+  return getR2Bucket();
 }
 
 async function subirAR2(nombre: string, datos: ArrayBuffer, tipo: string): Promise<string> {
@@ -56,9 +56,9 @@ function idDelAlmacen(token: string): string {
 }
 
 async function subirABlob(nombre: string, datos: ArrayBuffer, tipo: string): Promise<string> {
-  const token = process.env.BLOB_READ_WRITE_TOKEN ?? "";
-  const storeId = process.env.BLOB_STORE_ID ?? "";
-  const api = process.env.VERCEL_BLOB_API_URL ?? "https://vercel.com/api/blob";
+  const token = getEnv("BLOB_READ_WRITE_TOKEN");
+  const storeId = getEnv("BLOB_STORE_ID");
+  const api = getEnv("VERCEL_BLOB_API_URL") || "https://vercel.com/api/blob";
   if (!token) throw new Error("Falta BLOB_READ_WRITE_TOKEN para escribir en el almacén antiguo.");
 
   const ruta = `unidades/${nombre}`;
@@ -96,7 +96,7 @@ export async function guardarFoto(datos: ArrayBuffer, tipo: string, referencia: 
   if (destinoActual === "blob") return subirABlob(nombre, datos, tipo);
 
   if (destinoActual === "disco") {
-    const dir = process.env.MEDIA_DIR ?? "";
+    const dir = getEnv("MEDIA_DIR");
     const { mkdir, writeFile } = await import("node:fs/promises");
     const { join } = await import("node:path");
     await mkdir(dir, { recursive: true });
