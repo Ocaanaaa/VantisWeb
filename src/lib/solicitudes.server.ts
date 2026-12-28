@@ -55,7 +55,7 @@ export const LIMITES: Record<keyof SolicitudEntrante, number> = {
  * memoria no contaría nada.
  */
 export async function enviosRecientes(ip: string): Promise<number> {
-  if (!hayBaseDeDatos || !ip) return 0;
+  if (!hayBaseDeDatos() || !ip) return 0;
   const { rows } = await conexion().query(
     "select count(*)::int as n from solicitudes where ip = $1 and creada > now() - interval '1 hour'",
     [ip],
