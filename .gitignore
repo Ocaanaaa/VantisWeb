@@ -12,3 +12,7 @@ dist
 # Fotos subidas desde el panel al trabajar en local (MEDIA_DIR).
 # En Vercel van a Blob, no al repositorio.
 public/media/subidas/
+
+# Cloudflare Workers
+.wrangler/
+.dev.vars*
