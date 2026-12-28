@@ -74,7 +74,7 @@ export const Route = createFileRoute("/api/solicitudes")({
           }
         }
 
-        if (!hayBaseDeDatos) {
+        if (!hayBaseDeDatos()) {
           // Sin sitio donde guardarlo, se dice. Antes esto devolvía una
           // confirmación falsa y el encargo se perdía sin que nadie lo supiera.
           return json(
@@ -120,7 +120,7 @@ export const Route = createFileRoute("/api/solicitudes")({
         try {
           const { listarSolicitudes, hayBaseDeDatos } = await import("../lib/solicitudes.server");
           const { hayCorreo } = await import("../lib/avisoCorreo.server");
-          return json({ hayBaseDeDatos, hayCorreo, solicitudes: await listarSolicitudes() });
+          return json({ hayBaseDeDatos, hayCorreo: hayCorreo(), solicitudes: await listarSolicitudes() });
         } catch (e) {
           console.error(e);
           const err = e as { message?: string; code?: string };
