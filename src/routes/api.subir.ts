@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/subir")({
           return json(
             {
               error:
-                "No hay almacenamiento de fotos. En Vercel: Storage → Create → Blob y vincúlalo al proyecto.",
+                "No hay almacenamiento de fotos configurado. Revisa el bucket R2 y su binding.",
             },
             503,
           );
