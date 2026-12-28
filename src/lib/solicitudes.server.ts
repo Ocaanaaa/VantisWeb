@@ -19,7 +19,7 @@ export type { Solicitud, SolicitudEntrante };
 export { hayBaseDeDatos };
 
 export async function prepararEsquema(): Promise<void> {
-  if (!hayBaseDeDatos) return;
+  if (!hayBaseDeDatos()) return;
   await conexion().query(`
     create table if not exists solicitudes (
       id           bigserial primary key,
@@ -68,7 +68,7 @@ export async function guardarSolicitud(
   s: SolicitudEntrante,
   meta: { ip?: string; agente?: string } = {},
 ): Promise<string> {
-  if (!hayBaseDeDatos) throw new Error("No hay base de datos configurada: falta POSTGRES_URL.");
+  if (!hayBaseDeDatos()) throw new Error("No hay base de datos configurada: falta POSTGRES_URL.");
   await prepararEsquema();
 
   // La referencia lleva el id, así que hay que insertar primero y componerla
@@ -95,7 +95,7 @@ export async function guardarSolicitud(
 }
 
 export async function listarSolicitudes(): Promise<Solicitud[]> {
-  if (!hayBaseDeDatos) return [];
+  if (!hayBaseDeDatos()) return [];
   await prepararEsquema();
   const { rows } = await conexion().query(
     // El coalesce es un cinturón: si el segundo paso de guardarSolicitud no
@@ -114,7 +114,7 @@ export async function actualizarSolicitud(
   id: number,
   cambios: { estado?: Solicitud["estado"]; notas?: string },
 ): Promise<void> {
-  if (!hayBaseDeDatos) throw new Error("No hay base de datos configurada.");
+  if (!hayBaseDeDatos()) throw new Error("No hay base de datos configurada.");
   await conexion().query(
     "update solicitudes set estado = coalesce($2, estado), notas = coalesce($3, notas) where id = $1",
     [id, cambios.estado ?? null, cambios.notas ?? null],
