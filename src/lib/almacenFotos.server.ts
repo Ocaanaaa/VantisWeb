@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { env } from "cloudflare:workers";
 
 export type Destino = "r2" | "blob" | "disco" | null;
 
@@ -38,14 +39,12 @@ function nombrarArchivo(referencia: string, tipo: string): string {
 }
 
 /** Acceso dinámico al binding para conservar compatibilidad con el build de Vercel. */
-async function bucketR2(): Promise<any> {
-  const modulo = "cloudflare:workers";
-  const runtime = await import(/* @vite-ignore */ modulo);
-  return runtime.env?.VANTIS_PHOTOS ?? null;
+function bucketR2(): any {
+  return (env as any).VANTIS_PHOTOS ?? null;
 }
 
 async function subirAR2(nombre: string, datos: ArrayBuffer, tipo: string): Promise<string> {
-  const bucket = await bucketR2();
+  const bucket = bucketR2();
   if (!bucket) throw new Error("No está disponible el bucket R2 VANTIS_PHOTOS.");
   const key = `unidades/${nombre}`;
   await bucket.put(key, datos, { httpMetadata: { contentType: tipo } });
