@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getR2Bucket } from "../lib/runtimeEnv.server";
+import { getR2Bucket } from "../../lib/runtimeEnv.server";
 
 type R2ObjectLike = {
   body: ReadableStream;
