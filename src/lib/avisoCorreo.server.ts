@@ -24,7 +24,7 @@ export async function avisarEncargo(ref: string, s: SolicitudEntrante): Promise<
     s.descripcion,
     "",
     "— Se ve también en /interno/solicitudes",
-  ].filter((l) => l !== null).join("\\n");
+  ].filter((l) => l !== null).join("\n");
 
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -38,8 +38,8 @@ export async function avisarEncargo(ref: string, s: SolicitudEntrante): Promise<
         to: DESTINO.split(",").map((d) => d.trim()).filter(Boolean),
         subject: `Encargo ${ref} — ${s.contacto}`,
         text: cuerpo,
-        reply_to: /\\S+@\\S+\\.\\S+/.test(s.contacto)
-          ? s.contacto.match(/\\S+@\\S+\\.\\S+/)![0]
+        reply_to: /\S+@\S+\.\S+/.test(s.contacto)
+          ? s.contacto.match(/\S+@\S+\.\S+/)![0]
           : undefined,
       }),
     });
