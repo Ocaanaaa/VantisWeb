@@ -1,27 +1,16 @@
 import type { SolicitudEntrante } from "./solicitudes";
+import { getEnv } from "./runtimeEnv.server";
 
-/**
- * Aviso por correo cuando entra un encargo.
- *
- * Es un aviso, no el registro: el encargo ya está en la base de datos antes de
- * llamar aquí. Por eso esta función **nunca lanza**. Que el proveedor de
- * correo esté caído no puede hacer que el cliente vea un error y se piense
- * que su encargo no ha llegado, porque sí ha llegado.
- *
- * Usa Resend por HTTP directo, sin librería: es una petición POST con un JSON
- * y no compensa arrastrar una dependencia más dentro de la función.
- */
-
-const CLAVE = process.env.RESEND_API_KEY ?? "";
-const DESTINO = process.env.NOTIFY_EMAIL ?? "";
-// Resend solo deja mandar desde un dominio verificado; onboarding@resend.dev
-// funciona sin verificar nada, pero solo entrega al dueño de la cuenta.
-const REMITENTE = process.env.NOTIFY_FROM ?? "Vantis Motors <onboarding@resend.dev>";
-
-export const hayCorreo = Boolean(CLAVE && DESTINO);
+/** Aviso por correo después de guardar el encargo. Nunca debe hacer fallar el registro. */
+export function hayCorreo(): boolean {
+  return Boolean(getEnv("RESEND_API_KEY") && getEnv("NOTIFY_EMAIL"));
+}
 
 export async function avisarEncargo(ref: string, s: SolicitudEntrante): Promise<boolean> {
-  if (!hayCorreo) return false;
+  const CLAVE = getEnv("RESEND_API_KEY");
+  const DESTINO = getEnv("NOTIFY_EMAIL");
+  const REMITENTE = getEnv("NOTIFY_FROM") || "Vantis Motors <onboarding@resend.dev>";
+  if (!CLAVE || !DESTINO) return false;
 
   const cuerpo = [
     `Encargo ${ref}`,
@@ -50,8 +39,9 @@ export async function avisarEncargo(ref: string, s: SolicitudEntrante): Promise<
         to: DESTINO.split(",").map((d) => d.trim()).filter(Boolean),
         subject: `Encargo ${ref} — ${s.contacto}`,
         text: cuerpo,
-        // Responder al correo va al cliente si ha dejado uno.
-        reply_to: /\S+@\S+\.\S+/.test(s.contacto) ? s.contacto.match(/\S+@\S+\.\S+/)![0] : undefined,
+        reply_to: /\S+@\S+\.\S+/.test(s.contacto)
+          ? s.contacto.match(/\S+@\S+\.\S+/)![0]
+          : undefined,
       }),
     });
     if (!res.ok) {

@@ -274,3 +274,31 @@ Tres frenos, porque el endpoint es público: tope de longitud por campo, un
 campo trampa que los robots rellenan y las personas no ven, y un límite de 5
 encargos por IP y hora contado en la base de datos (en memoria no serviría,
 cada petición puede caer en una instancia distinta de la función).
+
+
+## Despliegue en Cloudflare Workers
+
+La rama de migración mantiene Vercel como respaldo mientras se valida Cloudflare.
+
+Comandos:
+
+```bash
+npm install
+npm run cf-typegen
+npm run build:cloudflare
+npm run preview
+npm run deploy:cloudflare
+```
+
+Antes del primer despliegue:
+
+1. Crea un bucket R2 llamado `vantis-motors-media`.
+2. Configura los secretos del Worker: `POSTGRES_URL`, `ADMIN_TOKEN`,
+   `RESEND_API_KEY` y `NOTIFY_EMAIL`. `NOTIFY_FROM` es opcional.
+3. En Workers Builds, conecta este repositorio y usa
+   `npm run build:cloudflare` como comando de build.
+4. Mantén Vercel activo hasta probar catálogo, panel interno, subida de fotos,
+   encargos y correo en la URL de Cloudflare.
+
+Las fotos nuevas se guardan en R2 y se sirven desde `/media/*`. Las fotos
+históricas de Blob seguirán disponibles mientras se prepara su migración.

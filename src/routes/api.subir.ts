@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getEnv } from "../lib/runtimeEnv.server";
 
 /**
  * Subida de fotos propias de una unidad.
@@ -10,7 +11,7 @@ import { createFileRoute } from "@tanstack/react-router";
  * con permiso. Las del anuncio no se copian.
  */
 function autorizado(request: Request): boolean {
-  const esperado = process.env.ADMIN_TOKEN;
+  const esperado = getEnv("ADMIN_TOKEN");
   if (!esperado) return false;
   return request.headers.get("x-vantis-token") === esperado;
 }
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/api/subir")({
         if (!autorizado(request)) return json({ error: "No autorizado" }, 401);
         // Solo qué variables existen, nunca su valor.
         const { destino, diagnostico } = await import("../lib/almacenFotos.server");
-        return json({ destino, ...diagnostico });
+        return json({ destino: destino(), ...diagnostico() });
       },
 
       POST: async ({ request }) => {
@@ -38,11 +39,11 @@ export const Route = createFileRoute("/api/subir")({
         const { guardarFoto, destino, TIPOS_ACEPTADOS } = await import(
           "../lib/almacenFotos.server"
         );
-        if (!destino) {
+        if (!destino()) {
           return json(
             {
               error:
-                "No hay almacenamiento de fotos. En Vercel: Storage → Create → Blob y vincúlalo al proyecto.",
+                "No hay almacenamiento de fotos configurado. Revisa el bucket R2 y su binding.",
             },
             503,
           );
@@ -75,7 +76,7 @@ export const Route = createFileRoute("/api/subir")({
           return json({ error: e instanceof Error ? e.message : "Error al guardar la foto" }, 500);
         }
 
-        return json({ ok: true, urls, destino });
+        return json({ ok: true, urls, destino: destino() });
       },
     },
   },

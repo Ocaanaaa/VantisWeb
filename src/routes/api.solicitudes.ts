@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getEnv } from "../lib/runtimeEnv.server";
 
 /**
  * Encargos del formulario.
@@ -21,14 +22,14 @@ function json(datos: unknown, status = 200): Response {
 }
 
 function autorizado(request: Request): boolean {
-  const esperado = process.env.ADMIN_TOKEN;
+  const esperado = getEnv("ADMIN_TOKEN");
   if (!esperado) return false;
   return request.headers.get("x-vantis-token") === esperado;
 }
 
 /** La IP real del cliente; detrás del proxy de Vercel viene en la cabecera. */
 function ipDe(request: Request): string {
-  const reenviada = request.headers.get("x-forwarded-for") ?? "";
+  const reenviada = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for") ?? "";
   return reenviada.split(",")[0].trim() || request.headers.get("x-real-ip") || "";
 }
 
@@ -74,7 +75,7 @@ export const Route = createFileRoute("/api/solicitudes")({
           }
         }
 
-        if (!hayBaseDeDatos) {
+        if (!hayBaseDeDatos()) {
           // Sin sitio donde guardarlo, se dice. Antes esto devolvía una
           // confirmación falsa y el encargo se perdía sin que nadie lo supiera.
           return json(
@@ -120,7 +121,7 @@ export const Route = createFileRoute("/api/solicitudes")({
         try {
           const { listarSolicitudes, hayBaseDeDatos } = await import("../lib/solicitudes.server");
           const { hayCorreo } = await import("../lib/avisoCorreo.server");
-          return json({ hayBaseDeDatos, hayCorreo, solicitudes: await listarSolicitudes() });
+          return json({ hayBaseDeDatos: hayBaseDeDatos(), hayCorreo: hayCorreo(), solicitudes: await listarSolicitudes() });
         } catch (e) {
           console.error(e);
           const err = e as { message?: string; code?: string };

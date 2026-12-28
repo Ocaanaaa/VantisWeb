@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getEnv } from "../lib/runtimeEnv.server";
 import type { Unidad } from "../lib/unidades";
 
 /**
@@ -14,7 +15,7 @@ import type { Unidad } from "../lib/unidades";
  * quedarse abierto por descuido.
  */
 function autorizado(request: Request): boolean {
-  const esperado = process.env.ADMIN_TOKEN;
+  const esperado = getEnv("ADMIN_TOKEN");
   if (!esperado) return false;
   return request.headers.get("x-vantis-token") === esperado;
 }
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/api/unidades")({
         if (!autorizado(request)) return json({ error: "No autorizado" }, 401);
         try {
           const { listarTodas, hayBaseDeDatos } = await import("../lib/unidades.server");
-          return json({ hayBaseDeDatos, unidades: await listarTodas() });
+          return json({ hayBaseDeDatos: hayBaseDeDatos(), unidades: await listarTodas() });
         } catch (e) {
           console.error(e);
           const err = e as { message?: string; code?: string };
@@ -47,8 +48,8 @@ export const Route = createFileRoute("/api/unidades")({
       POST: async ({ request }) => {
         if (!autorizado(request)) return json({ error: "No autorizado" }, 401);
         const { guardar, hayBaseDeDatos } = await import("../lib/unidades.server");
-        if (!hayBaseDeDatos) {
-          return json({ error: "No hay base de datos: falta POSTGRES_URL en Vercel." }, 503);
+        if (!hayBaseDeDatos()) {
+          return json({ error: "No hay base de datos: falta POSTGRES_URL en el entorno de ejecución." }, 503);
         }
         let cuerpo: { unidad?: Unidad; publicada?: boolean };
         try {

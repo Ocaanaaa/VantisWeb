@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vantis-motors",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2026-12-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": { "STORAGE_DRIVER": "r2" },
+  "r2_buckets": [
+    { "binding": "VANTIS_PHOTOS", "bucket_name": "vantis-motors-media" }
+  ]
+}
