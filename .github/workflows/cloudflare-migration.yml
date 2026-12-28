@@ -28,7 +28,7 @@ jobs:
         run: npm run build:cloudflare
       - name: Preview the built Worker
         run: |
-          npm run preview -- --host 127.0.0.1 --port 8787 > /tmp/vantis-preview.log 2>&1 &
+          npm run preview:cloudflare -- --host 127.0.0.1 --port 8787 > /tmp/vantis-preview.log 2>&1 &
           PREVIEW_PID=$!
           trap 'kill $PREVIEW_PID 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do
