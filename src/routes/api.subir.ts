@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getEnv } from "../lib/runtimeEnv.server";
 
 /**
  * Subida de fotos propias de una unidad.
@@ -10,7 +11,7 @@ import { createFileRoute } from "@tanstack/react-router";
  * con permiso. Las del anuncio no se copian.
  */
 function autorizado(request: Request): boolean {
-  const esperado = process.env.ADMIN_TOKEN;
+  const esperado = getEnv("ADMIN_TOKEN");
   if (!esperado) return false;
   return request.headers.get("x-vantis-token") === esperado;
 }
