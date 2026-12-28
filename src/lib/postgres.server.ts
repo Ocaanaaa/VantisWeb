@@ -1,8 +1,9 @@
 import { Pool } from "pg";
+import { getEnv } from "./runtimeEnv.server";
 
 /** La configuración se lee dentro de la petición, no al cargar el Worker. */
 function cadenaConexion(): string {
-  return process.env.POSTGRES_URL ?? process.env.DATABASE_URL ?? "";
+  return getEnv("POSTGRES_URL") || getEnv("DATABASE_URL");
 }
 
 export function hayBaseDeDatos(): boolean {
