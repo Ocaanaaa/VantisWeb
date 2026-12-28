@@ -28,7 +28,7 @@ function autorizado(request: Request): boolean {
 
 /** La IP real del cliente; detrás del proxy de Vercel viene en la cabecera. */
 function ipDe(request: Request): string {
-  const reenviada = request.headers.get("x-forwarded-for") ?? "";
+  const reenviada = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for") ?? "";
   return reenviada.split(",")[0].trim() || request.headers.get("x-real-ip") || "";
 }
 
@@ -120,7 +120,7 @@ export const Route = createFileRoute("/api/solicitudes")({
         try {
           const { listarSolicitudes, hayBaseDeDatos } = await import("../lib/solicitudes.server");
           const { hayCorreo } = await import("../lib/avisoCorreo.server");
-          return json({ hayBaseDeDatos, hayCorreo: hayCorreo(), solicitudes: await listarSolicitudes() });
+          return json({ hayBaseDeDatos: hayBaseDeDatos(), hayCorreo: hayCorreo(), solicitudes: await listarSolicitudes() });
         } catch (e) {
           console.error(e);
           const err = e as { message?: string; code?: string };
