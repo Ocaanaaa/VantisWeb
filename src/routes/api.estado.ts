@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getEnv } from "../lib/runtimeEnv.server";
 
 /**
  * Diagnóstico de la instalación. Protegido con el token interno.
@@ -38,20 +39,20 @@ export const Route = createFileRoute("/api/estado")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const esperado = process.env.ADMIN_TOKEN;
+        const esperado = getEnv("ADMIN_TOKEN");
         if (!esperado || request.headers.get("x-vantis-token") !== esperado) {
           return json({ error: "No autorizado" }, 401);
         }
 
-        const cadena = process.env.POSTGRES_URL ?? process.env.DATABASE_URL ?? "";
+        const cadena = getEnv("POSTGRES_URL") ?? getEnv("DATABASE_URL") ?? "";
         const variables = {
-          POSTGRES_URL: Boolean(process.env.POSTGRES_URL),
-          DATABASE_URL: Boolean(process.env.DATABASE_URL),
+          POSTGRES_URL: Boolean(getEnv("POSTGRES_URL")),
+          DATABASE_URL: Boolean(getEnv("DATABASE_URL")),
           ADMIN_TOKEN: true,
-          BLOB_READ_WRITE_TOKEN: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-          BLOB_STORE_ID: Boolean(process.env.BLOB_STORE_ID),
-          RESEND_API_KEY: Boolean(process.env.RESEND_API_KEY),
-          NOTIFY_EMAIL: Boolean(process.env.NOTIFY_EMAIL),
+          BLOB_READ_WRITE_TOKEN: Boolean(getEnv("BLOB_READ_WRITE_TOKEN")),
+          BLOB_STORE_ID: Boolean(getEnv("BLOB_STORE_ID")),
+          RESEND_API_KEY: Boolean(getEnv("RESEND_API_KEY")),
+          NOTIFY_EMAIL: Boolean(getEnv("NOTIFY_EMAIL")),
         };
 
         const pasos: Array<{ paso: string; ok: boolean; detalle?: string; codigo?: string }> = [];
