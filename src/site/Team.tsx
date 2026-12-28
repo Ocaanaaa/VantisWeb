@@ -1,6 +1,6 @@
 import { copy } from "../content";
 
-/** Quien esta detras. Dos personas, sin foto: iniciales en caja de marca. */
+/** Equipo Vantis Motors. Las fotografías se incorporarán cuando estén disponibles. */
 export default function Team() {
   const { team } = copy;
   return (
@@ -21,8 +21,8 @@ export default function Team() {
                 <p className="label mt-2 text-port">{m.role}</p>
               </div>
               <p className="max-w-[46ch] text-[15px] leading-[1.55] text-bone/70">{m.bio}</p>
-              <a href={`mailto:${m.email}`} className="mt-auto inline-block font-mono text-[11px] text-bone/80 underline-offset-4 transition-colors hover:text-port hover:underline">
-                {m.email}
+              <a href={`tel:${m.phone.replaceAll(" ", "")}`} className="mt-auto inline-flex items-center gap-3 font-mono text-[11px] text-bone/80 underline-offset-4 transition-colors hover:text-port hover:underline">
+                <span className="text-port">T</span>{m.phone}
               </a>
             </article>
           ))}

@@ -10,9 +10,6 @@ export const copy = {
     links: [
       { id: "proceso", label: "Proceso" },
       { id: "disponibles", label: "Disponibles" },
-      { id: "entregas", label: "Entregas" },
-      { id: "coste", label: "Coste" },
-      { id: "equipo", label: "Equipo" },
     ],
     cta: "Hacer un encargo",
     ctaShort: "Encargo",
@@ -24,13 +21,11 @@ export const copy = {
     headline: ["AQUÍ", "NO HAY", "STOCK."],
     headlineAccent: "HAY ENCARGOS.",
     body:
-      "No hay stock. No hay catálogo. Describes el coche exacto que quieres: motor, acabado, color, kilometraje máximo. Lo localizamos en la Unión Europea y Estados Unidos, lo compramos, lo importamos, lo homologamos, lo matriculamos y te lo entregamos en tu puerta.",
+      "Cuéntanos qué coche tienes en mente. Estudiamos contigo la búsqueda y las opciones de importación para que puedas decidir con toda la información antes de dar el paso.",
     ctaPrimary: "Hacer un encargo",
     ctaSecondary: "Ver el proceso",
     scrollHint: "Desplaza",
-    plateLabel: "Matrícula asignada",
-    plateValue: "0000 VNT",
-  },
+   },
   figures: {
     title: "Estado de operación",
     items: [
@@ -44,11 +39,11 @@ export const copy = {
     eyebrow: "Cómo funciona",
     title: "Cinco pasos. Sin intermediarios ocultos.",
     steps: [
-      { n: "01", title: "Encargo", body: "Nos das la configuración exacta: motor, transmisión, acabado, color, kilometraje máximo y año mínimo. Fijamos un techo de presupuesto por escrito.", data: "Plazo: 48 h para la primera búsqueda" },
-      { n: "02", title: "Localización", body: "Rastreamos concesionarios oficiales, casas de subastas y stock privado en la UE y Estados Unidos. Te enviamos las unidades que cumplen, con VIN y ficha completa.", data: "UE y EE. UU. · VIN verificado" },
-      { n: "03", title: "Inspección", body: "Inspección física independiente antes de transferir un euro. Informe de 120 puntos, peritaje de chapa y lectura de centralita.", data: "120 puntos de inspección" },
-      { n: "04", title: "Importación", body: "Compra, transporte, despacho de aduanas y liquidación de impuestos. Recibes el desglose completo antes de firmar nada.", data: "Arancel 6,5% · IVA 21%" },
-      { n: "05", title: "Entrega", body: "Homologación individual, ITV, impuesto de matriculación y placas. El coche llega a tu puerta listo para circular.", data: "Matriculado y entregado" },
+      { n: "01", title: "Cuéntanos", body: "Definimos el modelo, la versión, el presupuesto y los requisitos que son importantes para ti.", data: "" },
+      { n: "02", title: "Buscamos", body: "Estudiamos las opciones disponibles en los mercados que encajen con tu búsqueda.", data: "" },
+      { n: "03", title: "Comprobamos", body: "Revisamos la información de la unidad y resolvemos contigo las dudas antes de avanzar.", data: "" },
+      { n: "04", title: "Presupuestamos", body: "Preparamos el desglose de compra, transporte, trámites e impuestos aplicables a esa operación.", data: "" },
+      { n: "05", title: "Acordamos", body: "Solo seguimos adelante cuando conoces las condiciones y has dado tu conformidad.", data: "" },
     ],
   },
   showreel: {
@@ -61,14 +56,14 @@ export const copy = {
   available: {
     eyebrow: "Disponible ahora",
     title: "Unidades localizadas.",
-    body: "Unidades que hemos encontrado en nuestros mercados y siguen a la venta. El listado cambia a diario: confirma disponibilidad antes de tomar ninguna decisión.",
+    body: "Aquí publicaremos únicamente vehículos reales cuya información y disponibilidad hayamos podido comprobar. Si no ves ninguna unidad, puedes contarnos qué estás buscando y estudiar una búsqueda a medida.",
     labels: { year: "Año", km: "Kilometraje", market: "Mercado", price: "Puesto en España" },
     status: { available: "Disponible", reserved: "Reservado" },
     cta: "Preguntar por una unidad",
     contact: "Contactar",
     more: "Más información",
     photoPending: "Foto pendiente",
-    note: "Precios orientativos con impuestos y gestión incluidos, calculados a fecha de publicación. No son una oferta en firme: cada unidad se cierra con presupuesto por escrito tras verificar disponibilidad y estado.",
+    note: "La disponibilidad, el estado y el coste final deben confirmarse para cada vehículo antes de formalizar cualquier operación.",
 
     /** Textos de la ficha individual de cada unidad. */
     detail: {
@@ -257,11 +252,11 @@ export const copy = {
   },
   team: {
     eyebrow: "Equipo",
-    title: "Dos personas. Ningún intermediario.",
-    body: "No hay centralita ni comerciales rotando. Hablas siempre con quien busca tu coche y con quien lo trae.",
+    title: "Personas detrás de cada operación.",
+    body: "Un trato directo desde la primera búsqueda hasta que el vehículo está en España. Nos implicamos personalmente en cada encargo.",
     members: [
-      { initials: "··", name: "Nombre Apellido", role: "Localización y compra", bio: "Pendiente de completar: dos o tres frases sobre trayectoria, mercados que cubre y por qué se le da bien encontrar unidades difíciles.", email: "nombre@vantismotors.com" },
-      { initials: "··", name: "Nombre Apellido", role: "Importación y homologación", bio: "Pendiente de completar: dos o tres frases sobre trayectoria, aduanas, homologación individual y trato con la administración.", email: "nombre@vantismotors.com" },
+      { initials: "FH", name: "Francisco Hernández", role: "Atención al cliente · Búsqueda de vehículos", bio: "Responsable de atención al cliente y localización de vehículos según las necesidades de cada encargo.", phone: "622 885 087" },
+      { initials: "AO", name: "Alonso Ocaña", role: "Búsqueda de vehículos · Importación", bio: "Responsable del proceso de importación, con más de cuatro años de experiencia en operaciones desde la Unión Europea y Reino Unido.", phone: "668 679 491" },
     ],
   },
   deliveries: {
@@ -327,7 +322,7 @@ export const copy = {
   form: {
     eyebrow: "Encargo",
     title: "Describe el coche.",
-    body: "Cuatro campos. Respondemos en 48 horas con la primera búsqueda.",
+    body: "Cuéntanos qué coche buscas y cuál es tu presupuesto. Revisaremos tu solicitud y nos pondremos en contacto contigo.",
     fields: {
       spec: { label: "Modelo y configuración deseada", placeholder: "Motor, transmisión, acabado, color, kilometraje máximo, año mínimo." },
       budget: { label: "Presupuesto orientativo", placeholder: "Techo aproximado, impuestos incluidos." },
@@ -337,10 +332,10 @@ export const copy = {
     submit: "Enviar encargo",
     sending: "Enviando…",
     sent: "Encargo enviado",
-    sentBody: "Recibido. Te escribimos en 48 horas con la primera búsqueda.",
-    error: "No se ha podido enviar. Escríbenos por WhatsApp.",
+    sentBody: "Hemos recibido tu solicitud. Gracias por contactar con Vantis Motors.",
+    error: "No se ha podido enviar. Inténtalo de nuevo más tarde.",
     required: "Rellena este campo.",
-    whatsapp: { label: "WhatsApp Business", action: "Abrir conversación", number: "+34 600 000 000", prefill: "Hola Vantis, quiero encargar un coche." },
+    
     discretion: "Discreción por defecto. Los encargos no se publican sin permiso escrito del cliente.",
   },
   /**

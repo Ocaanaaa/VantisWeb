@@ -22,6 +22,7 @@ export default function Available({ unidades }: { unidades: Unidad[] }) {
         <h2 className="display mt-4 max-w-[14ch] text-[12vw] md:text-[4.6vw]">{available.title}</h2>
         <p className="mt-6 max-w-[62ch] text-[15px] leading-[1.5] text-steel">{available.body}</p>
 
+        {unidades.length > 0 ? (
         <ul className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {unidades.map((u) => (
             <li key={u.id} className="group flex flex-col border border-steel/25 bg-bone transition-colors duration-300 hover:border-graphite">
@@ -99,6 +100,18 @@ export default function Available({ unidades }: { unidades: Unidad[] }) {
             </li>
           ))}
         </ul>
+        ) : (
+          <div className="mt-14 border border-steel/25 bg-graphite px-7 py-12 text-bone md:px-12 md:py-16">
+            <p className="label text-bone/45">Vitrina Vantis</p>
+            <h3 className="display mt-5 max-w-[14ch] text-[9vw] md:text-[3.2vw]">Cada coche, con nombre y apellidos.</h3>
+            <p className="mt-5 max-w-[48ch] text-[14px] leading-[1.65] text-bone/65">
+              Estamos preparando la selección de vehículos. Mientras tanto, cuéntanos qué modelo buscas y estudiaremos tu encargo.
+            </p>
+            <a href="#encargo" className="mt-8 inline-flex items-center gap-3 bg-bone px-6 py-4 font-mono text-[10px] uppercase tracking-label text-graphite transition-transform hover:-translate-y-0.5">
+              Hablar de mi búsqueda <span className="h-px w-6 bg-port-ink" />
+            </a>
+          </div>
+        )}
 
         <div className="mt-10 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
           <p className="max-w-[62ch] font-mono text-[11px] leading-[1.6] text-steel">{available.note}</p>
